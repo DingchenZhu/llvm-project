@@ -60,6 +60,33 @@ clang -x cuda --cuda-gpu-arch=sm_80 --cuda-device-only \
   /dev/null -disable-output
 ```
 
+## Pulling a pre-built image
+
+A pre-built image lives on GHCR:
+`https://github.com/users/DingchenZhu/packages/container/package/llvm-dev`
+
+To skip `build-image.sh` and pull directly:
+
+```bash
+docker pull ghcr.io/dingchenzhu/llvm-dev:nvptx
+docker tag  ghcr.io/dingchenzhu/llvm-dev:nvptx llvm-dev:nvptx
+./docker/start.sh
+```
+
+If the package is private (the default for newly-pushed images on GHCR), the
+owner must flip it to public in the package settings page, or consumers must
+`docker login ghcr.io` with a PAT that has `read:packages`.
+
+Caveat: the pulled image was built with a specific host uid/gid baked in
+(matched to the original builder). If your host uid/gid differs, bind-mounted
+files will appear owned by a UID the container's user doesn't know. Either:
+
+- rebuild locally via `./docker/build-image.sh` (passes your uid/gid), or
+- run the container with `--user "$(id -u):$(id -g)"` and drop the
+  pre-created user, or
+- live with the cosmetic ownership mismatch — read/write usually still works
+  because the host paths are world-writable scratch.
+
 ## Image contents
 
 * base: `nvidia/cuda:12.6.0-devel-ubuntu24.04` (nvcc, ptxas, cuobjdump)
